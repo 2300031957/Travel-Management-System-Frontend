@@ -1,28 +1,25 @@
-### Multi-stage Dockerfile for Vite + React app
-### Build stage
-FROM node:20-alpine AS build
+# Use Node.js base image
+FROM node:20-alpine
+
 WORKDIR /app
 
-# copy package files first for caching
+# Copy project files
 COPY package.json package-lock.json* ./
 COPY public ./public
 COPY src ./src
-COPY vite.config.js .
+COPY vite.config.js ./
+COPY index.html ./  
 
-# Allow the API base to be provided at build time (Vite needs it at build)
+# Set API base URL for Vite
 ARG VITE_API_BASE=http://localhost:8081
 RUN echo "VITE_API_BASE=${VITE_API_BASE}" > .env
 
-# install and build
+# Install dependencies and build
 RUN npm install --silent
 RUN npm run build
 
-### Production stage - serve with nginx
-FROM nginx:stable-alpine AS production
-COPY --from=build /app/dist /usr/share/nginx/html
+# Install serve to host the frontend
+RUN npm install -g serve
 
-# replace default nginx config with our SPA-friendly config
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+EXPOSE 3000
+CMD ["serve", "-s", "dist", "-l", "3000"]
